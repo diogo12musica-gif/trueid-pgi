@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="TrueID — Identidade digital descentralizada. Prove que é humano sem expor quem é. Verificação de liveness facial com Zero-Knowledge Proofs.">
+    <title>TrueID — Identidade Digital Descentralizada</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+        html{scroll-behavior:smooth}body{background:#080d17;font-family:'Inter',system-ui,sans-serif;margin:0}
+        .glass{background:rgba(15,23,42,0.8);backdrop-filter:blur(20px);border:1px solid rgba(6,182,212,0.1)}
+        .card{background:rgba(15,23,42,0.7);border:1px solid rgba(30,41,59,0.8);border-radius:16px}
+        .glow{border:1px solid rgba(6,182,212,0.3);box-shadow:0 0 30px rgba(6,182,212,0.08)}
+        .gradient-text{background:linear-gradient(135deg,#22d3ee,#06b6d4,#3b82f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .btn-primary{background:linear-gradient(135deg,#06b6d4,#0891b2);color:#fff;font-weight:600;padding:14px 36px;border-radius:12px;border:none;cursor:pointer;transition:all 0.3s;box-shadow:0 4px 25px rgba(6,182,212,0.3);display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+        .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 40px rgba(6,182,212,0.45)}
+        .btn-secondary{background:transparent;border:1px solid rgba(6,182,212,0.4);color:#22d3ee;font-weight:600;padding:12px 28px;border-radius:12px;cursor:pointer;transition:all 0.3s}
+        .btn-secondary:hover{background:rgba(6,182,212,0.08);border-color:rgba(6,182,212,0.7)}
+        .btn-light{background:transparent;border:1px solid rgba(255,255,255,0.2);color:#fff;font-weight:600;padding:12px 28px;border-radius:12px;cursor:pointer;transition:all 0.3s}
+        .btn-light:hover{background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.4)}
+        .btn-red{background:#dc2626;color:#fff;font-weight:600;padding:14px 36px;border-radius:8px;border:none;cursor:pointer;transition:all 0.3s}
+        .btn-red:hover{background:#b91c1c}
+        .btn-red-outline{background:transparent;border:1px solid #dc2626;color:#dc2626;font-weight:600;padding:12px 28px;border-radius:8px;cursor:pointer;transition:all 0.3s}
+        .btn-red-outline:hover{background:rgba(220,38,38,0.1)}
+        .step-dot{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.875rem;transition:all 0.4s}
+        .step-dot.active{background:#06b6d4;color:#080d17;box-shadow:0 0 20px rgba(6,182,212,0.5)}
+        .step-dot.done{background:#059669;color:#fff;box-shadow:0 0 12px rgba(5,150,105,0.4)}
+        .step-dot.pending{background:rgba(15,23,42,0.8);color:#475569;border:1px solid #1e293b}
+        .step-connector{width:60px;height:2px;background:#1e293b;transition:background 0.6s}
+        .step-connector.done{background:#059669}
+        .mono{font-family:'JetBrains Mono','Fira Code',monospace;word-break:break-all}
+        .camera-wrap{position:relative;width:280px;height:280px;margin:0 auto;border-radius:50%;overflow:hidden}
+        .camera-wrap video{width:100%;height:100%;object-fit:cover;border-radius:50%}
+        .id-card{background:linear-gradient(135deg,#111827,#0f172a);border:2px solid rgba(6,182,212,0.25);border-radius:16px;overflow:hidden}
+        .id-card-header{background:linear-gradient(135deg,#06b6d4,#0891b2);padding:14px 22px;display:flex;align-items:center;gap:12px}
+        .bank-hero{background:linear-gradient(135deg,#b91c1c,#7f1d1d)}
+        .bank-card{background:#1e293b;border:1px solid #334155;border-radius:12px}
+        .bank-input{background:#0f172a;border:1px solid #334155;border-radius:8px;padding:12px 16px;color:#e2e8f0;font-size:0.875rem;width:100%;outline:none;transition:border-color 0.2s}
+        .bank-input:focus{border-color:#dc2626}
+        .modal-overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.85);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}
+        .hidden{display:none!important}
+        #landing-section>section,#landing-section>footer{position:relative;z-index:1}
+        .hint{font-size:0.65rem;color:#475569;margin-top:3px}
+        .tag{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;font-size:0.7rem;font-weight:600}
+        .tag-red{background:rgba(239,68,68,0.1);color:#fca5a5;border:1px solid rgba(239,68,68,0.2)}
+        .tag-green{background:rgba(5,150,105,0.1);color:#6ee7b7;border:1px solid rgba(5,150,105,0.2)}
+        .tag-cyan{background:rgba(6,182,212,0.1);color:#67e8f9;border:1px solid rgba(6,182,212,0.2)}.pw-wrap{position:relative}.pw-wrap input{padding-right:44px!important}.pw-eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:#64748b;cursor:pointer;font-size:1.1rem;padding:4px;line-height:1;z-index:5}.idcard-btn{background:linear-gradient(135deg,#06b6d4,#0891b2);color:#fff;font-weight:700;padding:16px 32px;border-radius:14px;border:2px solid rgba(34,211,238,0.4);cursor:pointer;transition:all 0.3s;box-shadow:0 4px 30px rgba(6,182,212,0.3);font-size:0.95rem;display:inline-flex;align-items:center;gap:10px;white-space:nowrap}.idcard-btn:hover{transform:translateY(-2px);box-shadow:0 8px 45px rgba(6,182,212,0.5);border-color:rgba(34,211,238,0.7)}
+        @media(max-width:640px){.step-connector{width:30px}.step-dot{width:32px;height:32px;font-size:0.75rem}.camera-wrap{width:230px;height:230px}}
+    </style>
+</head>
+<body class="text-gray-300 antialiased">
+
+<nav id="main-nav" class="fixed top-0 left-0 right-0 z-50 glass"><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 to-cyan-600 flex items-center justify-center"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></div><span class="text-lg font-bold text-white">True<span class="text-cyan-400">ID</span></span></div><div class="hidden sm:flex items-center gap-8 text-sm font-medium text-gray-400"><a href="#problem" id="nav-problem" class="hover:text-cyan-400 transition-colors">Problema</a><a href="#solution" id="nav-solution" class="hover:text-cyan-400 transition-colors">Solução</a><a href="#" id="nav-mvp" class="hover:text-cyan-400 transition-colors">MVP</a><span class="tag tag-cyan">PGI 2025/2026</span><button onclick="document.getElementById('problem').scrollIntoView({behavior:'smooth'})" class="text-[10px] text-gray-500 hover:text-cyan-400 transition-colors bg-transparent border border-gray-700 hover:border-cyan-500/40 rounded-full px-2.5 py-0.5 cursor-pointer ml-1">Problema vs Solução</button><button onclick="document.getElementById('how-it-works').scrollIntoView({behavior:'smooth'})" class="text-[10px] text-gray-500 hover:text-cyan-400 transition-colors bg-transparent border border-gray-700 hover:border-cyan-500/40 rounded-full px-2.5 py-0.5 cursor-pointer ml-1">3 Etapas</button></div><button class="sm:hidden text-gray-400" id="mobile-menu-btn" aria-label="Menu"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg></button></div><div id="mmenu" class="hidden sm:hidden glass border-t border-white/5 px-4 py-3 space-y-2"><a href="#problem" id="mnav-problem" class="block py-2 text-gray-400 hover:text-cyan-400">Problema</a><a href="#solution" id="mnav-solution" class="block py-2 text-gray-400 hover:text-cyan-400">Solução</a><a href="#" id="mnav-mvp" class="block py-2 text-cyan-400 font-semibold">MVP</a></div></nav>
+
+<nav id="bank-nav" class="fixed top-0 left-0 right-0 z-50 hidden" style="background:rgba(15,23,42,0.98);border-bottom:1px solid rgba(220,38,38,0.15)"><div class="max-w-7xl mx-auto"><div class="flex items-center justify-between px-4 sm:px-6 lg:px-8 h-10 text-xs text-gray-500 border-b border-gray-800/50"><div class="flex gap-6"><a href="#" class="hover:text-white">Particulares</a><a href="#" class="hover:text-white">Empresas</a><a href="#" class="hover:text-white">Institucional</a></div><div class="flex gap-5"><a href="#" class="hover:text-white">Ajuda</a><span>🔍</span></div></div><div class="flex items-center justify-between px-4 sm:px-6 lg:px-8 h-14"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-red-600 flex items-center justify-center"><span class="text-white font-bold text-sm">BI</span></div><span class="text-lg font-bold text-white">Banco<span class="text-red-500">Invest</span></span></div><div class="hidden md:flex items-center gap-7 text-sm font-medium text-gray-400"><a href="#" class="hover:text-white">Contas</a><a href="#" class="hover:text-white">Cartões</a><a href="#" class="hover:text-white">Créditos</a><a href="#" class="hover:text-white">Poupanças</a><a href="#" class="hover:text-white">Seguros</a></div><div class="flex items-center gap-3"><button class="btn-red-outline text-xs py-2 px-4 hidden sm:block">Entrar</button><button class="btn-red text-xs py-2 px-4">Abrir Conta</button></div></div></div></nav>
+
+<div id="landing-section">
+    <canvas id="tech-bg" class="fixed inset-0 w-full h-full pointer-events-none" style="z-index:0;opacity:0.7"></canvas>
+    <section class="relative pt-32 pb-24 sm:pt-40 sm:pb-32 overflow-hidden" style="z-index:1"><div class="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[600px] pointer-events-none" style="background:radial-gradient(ellipse at 50% 0%,rgba(6,182,212,0.1) 0%,transparent 70%)"></div><div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10"><div class="inline-flex items-center gap-2 tag tag-cyan mb-8 text-xs px-4 py-2"><span class="w-2 h-2 rounded-full bg-cyan-400"></span>Verifiable Credentials &amp; Zero-Knowledge Proofs</div><h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-tight tracking-tight">Prove que é humano.<br class="hidden sm:block"><span class="gradient-text">Sem expor quem é.</span></h1><p class="mt-6 text-base sm:text-lg text-gray-400 max-w-xl mx-auto leading-relaxed">A TrueID permite verificar a sua identidade em qualquer plataforma revelando apenas o estritamente necessário: a prova de que é uma pessoa real.</p><div class="mt-10 flex flex-col items-center justify-center gap-4"><div class="flex flex-col sm:flex-row items-center justify-center gap-4"><button id="btn-hero-demo" class="btn-primary text-base px-10 py-4">Iniciar Demo<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg></button><a href="#how-it-works" id="btn-how-works" class="btn-secondary text-base px-8 py-4 no-underline inline-flex">Como funciona</a></div><button onclick="document.getElementById('problem').scrollIntoView({behavior:'smooth'})" class="text-gray-500 hover:text-cyan-400 transition-colors bg-transparent border-none cursor-pointer text-sm underline underline-offset-4 decoration-gray-700 hover:decoration-cyan-500/50">Ver Problema vs Solução ↓</button></div><p class="mt-6 text-xs text-gray-600 flex items-center justify-center gap-4 flex-wrap"><span class="flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>Processamento local</span><span class="flex items-center gap-1.5"><svg class="w-3.5 h-3.5 text-green-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>Zero upload de dados</span></p></div></section>
+    <section id="problem" class="py-20 sm:py-28"><div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8"><div class="text-center mb-16"><h2 class="text-3xl sm:text-4xl font-bold text-white">O problema <span class="text-red-400">atual</span> e a <span class="text-cyan-400">nossa solução</span></h2><p class="mt-3 text-gray-500 max-w-lg mx-auto"><span class="text-red-400/80 font-semibold">Before:</span> Processos KYC repetitivos, invasivos e centralizados. <span class="text-cyan-400/80 font-semibold">After:</span> Uma única verificação local que serve para qualquer plataforma.</p></div><div class="grid grid-cols-1 lg:grid-cols-2 gap-8"><div class="card p-6 sm:p-8 relative overflow-hidden border-red-500/15"><div class="absolute top-0 right-0 w-40 h-40 bg-red-500/3 rounded-bl-full pointer-events-none"></div><h3 class="text-lg font-bold text-red-300 mb-1">KYC Tradicional</h3><p class="text-xs text-gray-500 mb-6">Know Your Customer convencional</p><ul class="space-y-5"><li class="flex items-start gap-3"><div class="w-5 h-5 rounded-full bg-red-500/15 flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="w-3 h-3 text-red-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg></div><div><span class="font-medium text-red-200 text-sm">Processo repetitivo</span><p class="text-gray-500 text-sm mt-0.5">Cada plataforma exige um novo registo com envio de documentos e selfies — sempre que cria uma conta.</p></div></li><li class="flex items-start gap-3"><div class="w-5 h-5 rounded-full bg-red-500/15 flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="w-3 h-3 text-red-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg></div><div><span class="font-medium text-red-200 text-sm">Dados armazenados por terceiros</span><p class="text-gray-500 text-sm mt-0.5">Documentos e dados biométricos ficam em servidores que não controla — vulneráveis a fugas de informação.</p></div></li><li class="flex items-start gap-3"><div class="w-5 h-5 rounded-full bg-red-500/15 flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="w-3 h-3 text-red-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg></div><div><span class="font-medium text-red-200 text-sm">Vulnerável a deepfakes</span><p class="text-gray-500 text-sm mt-0.5">Sistemas baseados em fotos estáticas já não são seguros face a deepfakes gerados por IA.</p></div></li><li class="flex items-start gap-3"><div class="w-5 h-5 rounded-full bg-red-500/15 flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="w-3 h-3 text-red-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg></div><div><span class="font-medium text-red-200 text-sm">Exclusão digital</span><p class="text-gray-500 text-sm mt-0.5">Processos complexos excluem utilizadores menos técnicos e idosos — os mais vulneráveis a fraudes.</p></div></li></ul><div class="mt-6 flex gap-2 flex-wrap"><span class="tag tag-red">Lento</span><span class="tag tag-red">Centralizado</span><span class="tag tag-red">Invasivo</span><span class="tag tag-red">Inseguro</span><span class="tag tag-red">Excludente</span></div></div><div id="solution" class="card p-6 sm:p-8 relative overflow-hidden border-cyan-500/15"><div class="absolute top-0 right-0 w-40 h-40 bg-cyan-500/3 rounded-bl-full pointer-events-none"></div><h3 class="text-lg font-bold text-cyan-300 mb-1">TrueID</h3><p class="text-xs text-gray-500 mb-6">Identidade descentralizada com Privacidade desde a Conceção (Privacy by Design)</p><ul class="space-y-5"><li class="flex items-start gap-3"><div class="w-5 h-5 rounded-full bg-green-500/15 flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="w-3 h-3 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg></div><div><span class="font-medium text-green-200 text-sm">Onboarding único</span><p class="text-gray-500 text-sm mt-0.5">Regista-se uma vez. Reutilize a sua identidade em qualquer plataforma parceira com um clique.</p></div></li><li class="flex items-start gap-3"><div class="w-5 h-5 rounded-full bg-green-500/15 flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="w-3 h-3 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg></div><div><span class="font-medium text-green-200 text-sm">Zero-Knowledge Proofs</span><p class="text-gray-500 text-sm mt-0.5">Prova criptográfica de humanidade — sem revelar nome, email, documentos ou qualquer dado pessoal.</p></div></li><li class="flex items-start gap-3"><div class="w-5 h-5 rounded-full bg-green-500/15 flex items-center justify-center flex-shrink-0 mt-0.5"><svg class="w-3 h-3 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg></div><div><span class="font-medium text-green-200 text-sm">Credencial 100% local</span><p class="text-gray-500 text-sm mt-0.5">Dados e prova criptográfica permanecem exclusivamente no seu dispositivo — nunca saem do seu controlo.</p></div></li></ul><div class="mt-6 flex gap-2 flex-wrap"><span class="tag tag-green">Único registo</span><span class="tag tag-green">ZKP</span><span class="tag tag-green">100% Local</span><span class="tag tag-green">Privacy by Design</span></div></div></div></div></section>
+    <section id="how-it-works" class="py-20 sm:py-28"><div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8"><div class="text-center mb-16"><h2 class="text-3xl sm:text-4xl font-bold text-white">Três etapas. <span class="gradient-text">Privacidade total.</span></h2><p class="mt-3 text-gray-500 max-w-lg mx-auto">O fluxo TrueID foi desenhado para ser simples, rápido e seguro — processamento 100% local, sem servidores externos.</p></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-6"><div class="card p-6 text-center group hover:border-cyan-500/30 transition-all duration-300"><div class="w-12 h-12 mx-auto mb-4 rounded-xl bg-cyan-500/10 flex items-center justify-center group-hover:bg-cyan-500/20 transition-colors"><svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div><h3 class="text-base font-semibold text-white mb-2">① Human Proof Scan</h3><p class="text-sm text-gray-500">Verificação de liveness facial no browser — processamento 100% local.<br><span class="text-[11px] text-cyan-400/70">Processamento 100% local — sem upload de dados biométricos.</span></p></div><div class="card p-6 text-center group hover:border-cyan-500/30 transition-all duration-300"><div class="w-12 h-12 mx-auto mb-4 rounded-xl bg-cyan-500/10 flex items-center justify-center group-hover:bg-cyan-500/20 transition-colors"><svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></div><h3 class="text-base font-semibold text-white mb-2">② Credencial Criptográfica</h3><p class="text-sm text-gray-500">Hash SHA-256 gerado no dispositivo via Web Crypto API — código único que nunca sai do seu equipamento.<br><span class="text-[11px] text-cyan-400/70">W3C Verifiable Credential — padrão internacional.</span></p></div><div class="card p-6 text-center group hover:border-cyan-500/30 transition-all duration-300"><div class="w-12 h-12 mx-auto mb-4 rounded-xl bg-cyan-500/10 flex items-center justify-center group-hover:bg-cyan-500/20 transition-colors"><svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg></div><h3 class="text-base font-semibold text-white mb-2">③ Login em Plataformas</h3><p class="text-sm text-gray-500">Insira o código TrueID em qualquer site parceiro. Os seus dados são preenchidos automaticamente.<br><span class="text-[11px] text-cyan-400/70">Apenas "É Humano: Sim" é partilhado — mais nada.</span></p></div></div></div></section>
+    <section class="py-10 sm:py-14"><div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8"><div class="text-center mb-8"><p class="text-[10px] text-gray-600 uppercase tracking-[0.2em] mb-2">Demonstração Visual</p><h3 class="text-lg font-semibold text-white">Como a TrueID protege os seus dados</h3><p class="text-xs text-gray-500 mt-1">O fluxo completo — do registo à verificação no parceiro</p></div><div class="flex flex-col sm:flex-row items-center justify-center gap-0"><div class="card p-5 text-center w-full sm:w-52 border-cyan-500/20 hover:border-cyan-500/40 transition-colors"><div class="w-9 h-9 mx-auto mb-3 rounded-full bg-cyan-500/15 flex items-center justify-center text-cyan-400 font-bold text-xs">1</div><p class="text-white font-semibold text-xs mb-1">Human Proof Scan</p><p class="text-gray-500 text-[10px] leading-relaxed">Câmara + deteção facial<br>Processamento local</p></div><div class="flex sm:block items-center justify-center py-1 sm:py-0"><svg class="w-5 h-5 sm:w-6 sm:h-6 text-cyan-500/30 sm:rotate-0 rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg></div><div class="card p-5 text-center w-full sm:w-52 border-cyan-500/20 hover:border-cyan-500/40 transition-colors"><div class="w-9 h-9 mx-auto mb-3 rounded-full bg-cyan-500/15 flex items-center justify-center text-cyan-400 font-bold text-xs">2</div><p class="text-white font-semibold text-xs mb-1">Credencial Segura</p><p class="text-gray-500 text-[10px] leading-relaxed">Hash SHA-256 local<br>Armazenada no dispositivo</p></div><div class="flex sm:block items-center justify-center py-1 sm:py-0"><svg class="w-5 h-5 sm:w-6 sm:h-6 text-cyan-500/30 sm:rotate-0 rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg></div><div class="card p-5 text-center w-full sm:w-52 border-green-500/20 hover:border-green-500/40 transition-colors"><div class="w-9 h-9 mx-auto mb-3 rounded-full bg-green-500/15 flex items-center justify-center text-green-400 font-bold text-xs">3</div><p class="text-white font-semibold text-xs mb-1">Login no Parceiro</p><p class="text-gray-500 text-[10px] leading-relaxed">Apenas "É Humano"<br>é partilhado</p></div></div><div class="flex justify-center mt-6"><div class="card p-4 border-cyan-500/10 inline-flex items-center gap-3"><div class="w-8 h-8 rounded bg-cyan-500/10 flex items-center justify-center flex-shrink-0"><svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></div><div class="text-left"><p class="text-white text-xs font-semibold">W3C Verifiable Credential</p><p class="text-gray-500 text-[10px]">Padrão internacional — privacidade garantida desde a conceção</p></div></div></div></div></section>
+    <section class="py-16 sm:py-20"><div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center"><div class="card p-8 sm:p-12 glow"><h3 class="text-2xl sm:text-3xl font-bold text-white mb-3">Pronto para experimentar?</h3><p class="text-gray-400 mb-8 max-w-md mx-auto">Veja como é simples provar que é humano mantendo o controlo total sobre os seus dados — sem sair do browser.</p><button id="btn-bottom-demo" class="btn-primary text-base px-12 py-4 mx-auto">Iniciar Demo<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg></button></div></div></section>
+    <footer class="border-t border-white/5 py-8"><div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center"><p class="text-xs text-gray-600">PGI 2025/2026 — Grupo Os semi-engenheiros — Daniela Dias (2024209417) · Diogo Silva (2024216734) · João Lourenço (2024217218)</p><p class="text-xs text-gray-700 mt-1.5">TrueID — W3C Verifiable Credentials &amp; Zero-Knowledge Proofs</p></div></footer>
+</div>
+
+<!-- MVP SECTION -->
+<div id="mvp-section" class="hidden pt-20 pb-12 min-h-screen flex flex-col"><div class="flex-grow flex flex-col"><div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full mb-6"><div class="flex items-center justify-between mb-2"><button id="btn-mvp-back" class="flex items-center gap-1.5 text-gray-400 hover:text-cyan-400 text-sm font-medium transition-colors bg-transparent border-none cursor-pointer"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>Voltar</button></div><h2 class="text-xl sm:text-2xl font-bold text-white text-center">TrueID MVP</h2><div id="step-indicator" class="flex items-center justify-center gap-0 mt-5 flex-wrap"><div class="flex items-center"><div id="dot-1" class="step-dot active">1</div><div id="conn-1" class="step-connector"></div></div><div class="flex items-center"><div id="dot-2" class="step-dot pending">2</div><div id="conn-2" class="step-connector"></div></div><div class="flex items-center"><div id="dot-3" class="step-dot pending">3</div><div id="conn-3" class="step-connector"></div></div><div class="flex items-center"><div id="dot-4" class="step-dot pending">4</div><div id="conn-4" class="step-connector"></div></div><div><div id="dot-5" class="step-dot pending">5</div></div></div><div class="flex justify-center gap-2 sm:gap-4 mt-2 text-[10px] sm:text-xs text-gray-600 flex-wrap"><span class="w-8 text-center">Registo</span><span class="w-[60px]"></span><span class="w-8 text-center">Scan</span><span class="w-[60px]"></span><span class="w-8 text-center">Credencial</span><span class="w-[60px]"></span><span class="w-8 text-center">Parceiro</span><span class="w-[60px]"></span><span class="w-8 text-center">Benefício</span></div></div>
+<div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex-grow flex items-center justify-center">
+
+<div id="screen-1" class="w-full card p-6 sm:p-10 text-center"><div class="w-16 h-16 mx-auto mb-6 rounded-2xl bg-cyan-500/10 flex items-center justify-center"><svg class="w-8 h-8 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg></div><h3 class="text-xl sm:text-2xl font-bold text-white mb-2">Criar TrueID</h3><p class="text-gray-500 text-sm mb-6">Preencha os seus dados para gerar a sua identidade digital.</p><form id="register-form" class="max-w-sm mx-auto space-y-4 text-left"><div><label class="block text-xs font-medium text-gray-300 mb-1.5" for="user-name">Nome completo</label><input id="user-name" type="text" required placeholder="Ex: João Silva" autocomplete="name" class="w-full bg-gray-800/60 border border-gray-700 rounded-lg px-4 py-3 text-white text-sm placeholder-gray-600 focus:outline-none focus:border-cyan-500 transition-colors"><p class="hint">Mínimo 2 caracteres.</p><p id="name-error" class="text-red-400 text-xs mt-1 hidden">Nome deve ter pelo menos 2 caracteres.</p></div><div><label class="block text-xs font-medium text-gray-300 mb-1.5" for="user-email">Email</label><input id="user-email" type="email" required placeholder="Ex: joao@email.com" autocomplete="email" class="w-full bg-gray-800/60 border border-gray-700 rounded-lg px-4 py-3 text-white text-sm placeholder-gray-600 focus:outline-none focus:border-cyan-500 transition-colors"><p class="hint">Coloque o seu email pessoal.</p><p id="email-error" class="text-red-400 text-xs mt-1 hidden">Insira um email válido.</p></div><div><label class="block text-xs font-medium text-gray-300 mb-1.5" for="user-phone">Número de telefone</label><input id="user-phone" type="tel" required placeholder="912345678" autocomplete="tel" class="w-full bg-gray-800/60 border border-gray-700 rounded-lg px-4 py-3 text-white text-sm placeholder-gray-600 focus:outline-none focus:border-cyan-500 transition-colors"><p class="hint">9 dígitos, apenas números.</p><p id="phone-error" class="text-red-400 text-xs mt-1 hidden">Insira 9 dígitos.</p></div><div><label class="block text-xs font-medium text-gray-300 mb-1.5" for="user-nif">NIF</label><input id="user-nif" type="text" required placeholder="123456789" class="w-full bg-gray-800/60 border border-gray-700 rounded-lg px-4 py-3 text-white text-sm placeholder-gray-600 focus:outline-none focus:border-cyan-500 transition-colors"><p class="hint">9 dígitos, apenas números.</p><p id="nif-error" class="text-red-400 text-xs mt-1 hidden">Insira 9 dígitos.</p></div><div><label class="block text-xs font-medium text-gray-300 mb-1.5" for="user-pw">Palavra-passe</label><div class="pw-wrap"><input id="user-pw" type="password" required placeholder="Crie uma palavra-passe" class="w-full bg-gray-800/60 border border-gray-700 rounded-lg px-4 py-3 text-white text-sm placeholder-gray-600 focus:outline-none focus:border-cyan-500 transition-colors"><button type="button" class="pw-eye" id="eye-pw" title="Mostrar palavra-passe"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg></button></div><p class="hint">Mínimo 4 caracteres.</p><p id="pw-error" class="text-red-400 text-xs mt-1 hidden">Mínimo 4 caracteres.</p></div><div><label class="block text-xs font-medium text-gray-300 mb-1.5" for="user-pw2">Confirmar palavra-passe</label><div class="pw-wrap"><input id="user-pw2" type="password" required placeholder="Repita a palavra-passe" class="w-full bg-gray-800/60 border border-gray-700 rounded-lg px-4 py-3 text-white text-sm placeholder-gray-600 focus:outline-none focus:border-cyan-500 transition-colors"><button type="button" class="pw-eye" id="eye-pw2" title="Mostrar palavra-passe"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg></button></div><p id="pw2-error" class="text-red-400 text-xs mt-1 hidden">As palavras-passe não coincidem.</p></div><p id="duplicate-error" class="text-red-400 text-xs mt-1 hidden text-center">⚠️ Já existe uma credencial com este nome e email.</p><button type="submit" class="btn-primary w-full py-3 text-sm">Criar TrueID</button></form><p class="text-xs text-gray-600 mt-4 flex items-center justify-center gap-1.5"><svg class="w-3.5 h-3.5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>Processado exclusivamente no seu browser</p></div>
+
+<div id="screen-2" class="w-full card p-6 sm:p-10 text-center hidden"><h3 class="text-xl sm:text-2xl font-bold text-white mb-1">Verificação Biométrica</h3><p class="text-sm text-gray-500 mb-2">Olhe diretamente para a câmara.</p><p id="cam-status" class="text-xs text-cyan-400 mb-4">A solicitar acesso à câmara...</p><div class="camera-wrap mb-4"><video id="cam-video" autoplay playsinline muted class="hidden"></video><canvas id="cam-canvas" class="hidden"></canvas><div id="cam-fallback" class="absolute inset-0 rounded-full bg-gray-900 flex items-center justify-center"><div class="text-center"><svg class="w-14 h-14 text-gray-700 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg><p class="text-xs text-gray-600">A aguardar câmara...</p></div></div></div><p id="scan-status-text" class="text-cyan-400 font-medium text-sm hidden">A analisar...</p><p id="face-detect-status" class="text-xs mt-1 hidden"></p><p class="text-xs text-gray-600 mt-2 flex items-center justify-center gap-1.5"><svg class="w-3.5 h-3.5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>Processado exclusivamente no seu browser</p><div class="mt-5"><div class="w-full bg-gray-800 rounded-full h-2 overflow-hidden"><div id="scan-progress" class="h-full bg-gradient-to-r from-cyan-500 to-cyan-400 rounded-full transition-all duration-500" style="width:0%"></div></div></div></div>
+
+<div id="screen-3" class="w-full card p-6 sm:p-10 text-center hidden"><div class="w-14 h-14 mx-auto mb-4 rounded-full bg-green-500/15 flex items-center justify-center"><svg class="w-7 h-7 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg></div><h3 class="text-xl sm:text-2xl font-bold text-green-300 mb-1">Humanidade Confirmada</h3><p class="text-gray-500 text-sm mb-2">Credencial TrueID gerada com sucesso.</p><div class="max-w-sm mx-auto card p-5 glow"><div class="flex items-center gap-3 mb-4"><div class="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-400 to-cyan-600 flex items-center justify-center flex-shrink-0"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></div><div class="text-left min-w-0"><p class="text-white font-semibold text-sm">TrueID Credential</p><p class="text-xs text-gray-500 truncate" id="cred-owner">—</p></div></div><button id="btn-show-idcard" class="idcard-btn w-full justify-center mb-3">🪪 Ver Cartão de Identificação Digital</button><p id="cred-hash" class="mono text-xs text-cyan-400/60 text-center mb-2">A gerar hash...</p><div class="mt-3 p-3 rounded-lg bg-gray-800/60 border border-gray-700"><p class="text-[10px] text-gray-500 mb-1 text-left">Código da Credencial</p><div class="flex items-center gap-2"><code id="cred-code" class="mono text-xs text-cyan-300 flex-1 text-left break-all">A gerar...</code><button id="btn-copy-code" class="flex-shrink-0 text-xs bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-400 px-3 py-1.5 rounded-lg transition-colors border-none cursor-pointer">Copiar</button></div></div><p class="text-xs text-gray-600 mt-3 flex items-center justify-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-500"></span>Armazenada localmente</p></div><button id="btn-test-partner" class="btn-primary mt-8 px-8 py-3">Testar numa Plataforma Parceira</button></div>
+
+<div id="screen-4" class="w-full card p-6 sm:p-10 text-center hidden"><div class="flex justify-start mb-4"><button id="btn-back-cred" class="flex items-center gap-1.5 text-gray-400 hover:text-cyan-400 text-sm font-medium transition-colors bg-transparent border-none cursor-pointer"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>Voltar à Credencial</button></div><div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-cyan-500/10 flex items-center justify-center"><svg class="w-8 h-8 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg></div><h3 class="text-xl sm:text-2xl font-bold text-white mb-3">Plataforma Parceira</h3><p class="text-gray-400 text-sm mb-2">O <strong class="text-red-400">BancoInvest</strong> aceita TrueID para verificação de identidade.</p><p class="text-gray-500 text-xs mb-6">Precisa do código gerado no passo anterior. Use o botão acima se precisar de o copiar.</p><button id="btn-open-bank" class="btn-primary px-10 py-4 text-base mx-auto">Abrir BancoInvest</button></div>
+
+<div id="screen-5" class="w-full card p-6 sm:p-10 text-center hidden"><div class="w-14 h-14 mx-auto mb-4 rounded-full bg-green-500/15 flex items-center justify-center"><svg class="w-7 h-7 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg></div><h3 class="text-xl sm:text-2xl font-bold text-green-300 mb-1">Login Efetuado</h3><p class="text-gray-300 text-sm mb-1">Partilhado apenas: <span class="text-cyan-400 font-semibold">"É Humano: Sim"</span></p><p class="text-gray-500 text-sm mb-2">Zero-Knowledge Proof — nenhum dado pessoal exposto. Credencial verificada criptograficamente.</p><p id="verify-loading" class="text-xs text-cyan-400 mb-4">A verificar credencial…</p><p class="text-xs text-green-400/60 mb-6 hidden" id="verify-done-line">Verificação em <span id="verify-time" class="mono">--</span> segundos</p><div class="max-w-sm mx-auto card p-5 border-green-500/15 mb-5"><div class="flex items-center gap-3 mb-3 text-left"><div class="w-9 h-9 rounded-full bg-green-500/15 flex items-center justify-center flex-shrink-0"><svg class="w-4 h-4 text-green-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg></div><div><p class="text-white font-semibold text-sm">Privacy Dashboard</p><p class="text-xs text-gray-500">Dados partilhados com o BancoInvest:</p></div></div><table class="w-full text-xs text-left"><thead><tr class="text-gray-500 border-b border-gray-800"><th class="py-2 font-medium">Atributo</th><th class="py-2 text-right font-medium">Valor</th><th class="py-2 text-right font-medium">Partilhado</th></tr></thead><tbody><tr class="border-b border-gray-800"><td class="py-2 text-gray-400">É Humano</td><td class="py-2 text-right text-cyan-400">Sim</td><td class="py-2 text-right text-green-400">Sim</td></tr><tr class="border-b border-gray-800"><td class="py-2 text-gray-400">Nome</td><td id="row-name" class="py-2 text-right text-gray-600">—</td><td class="py-2 text-right text-gray-700">Não</td></tr><tr class="border-b border-gray-800"><td class="py-2 text-gray-400">Email</td><td id="row-email" class="py-2 text-right text-gray-600">—</td><td class="py-2 text-right text-gray-700">Não</td></tr><tr class="border-b border-gray-800"><td class="py-2 text-gray-400">Telefone</td><td id="row-phone" class="py-2 text-right text-gray-600">—</td><td class="py-2 text-right text-gray-700">Não</td></tr><tr class="border-b border-gray-800"><td class="py-2 text-gray-400">NIF</td><td id="row-nif" class="py-2 text-right text-gray-600">—</td><td class="py-2 text-right text-gray-700">Não</td></tr><tr><td class="py-2 text-gray-400">Palavra-passe</td><td id="row-pw" class="py-2 text-right text-gray-600">••••••••</td><td class="py-2 text-right text-gray-700">Não</td></tr></tbody></table></div><p class="text-sm text-green-400 font-medium">Privacidade garantida.</p><div class="flex items-center justify-center gap-3 mt-8 flex-wrap"><button id="btn-redo" class="btn-secondary px-8 py-3 text-sm">Refazer Demonstração</button><button id="btn-home" class="btn-light px-8 py-3 text-sm flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>Página Inicial</button></div></div>
+
+</div></div></div>
+
+<!-- ID CARD MODAL -->
+<div id="idcard-modal" class="modal-overlay hidden"><div class="max-w-md w-full mx-4"><div class="id-card"><div class="id-card-header"><div class="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg></div><div><p class="text-white font-bold text-sm">TrueID</p><p class="text-white/60 text-[10px]">Cartão de Identificação Digital</p></div></div><div class="p-5 space-y-4"><div class="flex items-center gap-4"><div class="w-24 h-24 rounded-xl bg-gray-800 overflow-hidden flex-shrink-0 border-2 border-cyan-500/25"><img id="idcard-photo" src="" alt="Foto" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="w-full h-full items-center justify-center text-gray-600 hidden"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg></div></div><div class="space-y-2 min-w-0"><p id="idcard-name" class="text-white font-bold text-base truncate">—</p><p id="idcard-email" class="text-gray-400 text-xs truncate">—</p><p class="text-[10px] text-green-400 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>Humanidade Verificada</p></div></div><div class="border-t border-gray-700 pt-3 space-y-1.5"><div class="flex justify-between text-xs"><span class="text-gray-500">ID</span><span id="idcard-code" class="mono text-cyan-400">—</span></div><div class="flex justify-between text-xs"><span class="text-gray-500">Emitido</span><span id="idcard-date" class="text-gray-400">—</span></div><div class="flex justify-between text-xs"><span class="text-gray-500">Tipo</span><span class="text-gray-400">W3C Verifiable Credential</span></div></div></div><button id="btn-close-idcard" class="w-full bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-400 py-3 text-sm font-medium transition-colors border-none cursor-pointer">Fechar</button></div></div></div>
+
+<!-- BANCOINVEST -->
+<div id="bank-site" class="hidden min-h-screen" style="background:#0f172a;">
+    <div class="bank-hero pt-24 pb-14 px-4"><div class="max-w-4xl mx-auto text-center"><h1 class="text-3xl sm:text-4xl font-extrabold text-white mb-3">O banco que investe em si</h1><p class="text-red-200 text-lg mb-8">Abra a sua conta com verificação de identidade segura via TrueID.</p><div class="flex items-center justify-center gap-3 flex-wrap"><button id="btn-bank-scroll" class="bg-white text-red-700 font-semibold px-8 py-3.5 rounded-lg hover:bg-red-50 transition-colors border-none cursor-pointer">Abrir Conta</button><button class="border border-white/25 text-white font-semibold px-8 py-3.5 rounded-lg hover:bg-white/10 transition-colors border-white/25 bg-transparent cursor-pointer">Saber Mais</button></div></div></div>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-10"><div class="grid grid-cols-1 sm:grid-cols-3 gap-4"><div class="bank-card p-5 hover:border-red-500/20 transition-colors cursor-pointer"><div class="text-2xl mb-2">💳</div><h3 class="text-white font-semibold text-sm mb-1">Cartões sem anuidade</h3><p class="text-gray-500 text-xs">Cashback em todas as compras.</p></div><div class="bank-card p-5 hover:border-red-500/20 transition-colors cursor-pointer"><div class="text-2xl mb-2">📈</div><h3 class="text-white font-semibold text-sm mb-1">Investimentos</h3><p class="text-gray-500 text-xs">Carteiras automatizadas.</p></div><div class="bank-card p-5 hover:border-red-500/20 transition-colors cursor-pointer"><div class="text-2xl mb-2">🛡️</div><h3 class="text-white font-semibold text-sm mb-1">Seguros</h3><p class="text-gray-500 text-xs">Proteção para o seu dia-a-dia.</p></div></div></div>
+    <div id="bank-form-section" class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16"><div class="bank-card p-6 sm:p-10" id="bank-form-card"><div class="flex items-center justify-between mb-6 p-3 rounded-lg" style="background:rgba(220,38,38,0.06);border:1px solid rgba(220,38,38,0.15)"><div><p class="text-white text-sm font-medium">Não se lembra do código?</p><p class="text-gray-500 text-xs">Volte atrás para o copiar.</p></div><button id="btn-exit-bank" class="btn-red-outline text-sm py-2.5 px-5 flex items-center gap-1.5 flex-shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>Sair</button></div><div class="text-center mb-8"><div class="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center mx-auto mb-4"><span class="text-lg font-bold text-red-400">BI</span></div><h2 id="bank-form-title" class="text-xl sm:text-2xl font-bold text-white mb-2">Criar Conta no BancoInvest</h2><p class="text-gray-500 text-sm">Verifique a sua identidade e os dados serão preenchidos automaticamente.</p></div><div class="rounded-xl p-5 mb-4" style="background:rgba(6,182,212,0.04);border:1px solid rgba(6,182,212,0.15)"><p class="text-xs text-cyan-300 font-semibold mb-2 flex items-center gap-1.5"><span class="w-5 h-5 rounded-full bg-cyan-500/20 flex items-center justify-center text-[10px]">1</span>Verificação de Identidade</p><p class="text-xs text-gray-500 mb-4">Insira o código da sua credencial TrueID. Apenas será confirmado que é humano.</p><div class="flex items-center gap-2"><input id="bank-cred-code" type="text" placeholder="Cole aqui o código (ex: TC-XXXXXXXX-XXXXXXXX)" class="flex-1 bg-gray-800/60 border border-gray-600 rounded-lg px-3 py-2.5 text-white text-xs placeholder-gray-500 focus:outline-none focus:border-cyan-500 transition-colors mono"><button id="btn-verify-bank" class="btn-primary py-2.5 px-5 text-sm flex-shrink-0">Verificar</button></div><p id="bank-verify-error" class="text-red-400 text-xs mt-2 hidden"></p></div><p class="text-xs text-gray-500 mb-4 flex items-center gap-1.5"><span class="w-5 h-5 rounded-full bg-gray-700 flex items-center justify-center text-[10px] text-gray-400">2</span>Os seus dados serão preenchidos automaticamente após a verificação.</p><div class="space-y-4" id="bank-form-fields"><div><label class="block text-xs font-medium text-gray-400 mb-1.5">Nome completo</label><input id="bank-name" type="text" disabled placeholder="Preenchido automaticamente" class="bank-input opacity-50"></div><div><label class="block text-xs font-medium text-gray-400 mb-1.5">Email</label><input id="bank-email" type="email" disabled placeholder="Preenchido automaticamente" class="bank-input opacity-50"></div><div><label class="block text-xs font-medium text-gray-400 mb-1.5">Telefone</label><input id="bank-phone" type="tel" disabled placeholder="Preenchido automaticamente" class="bank-input opacity-50"></div><div><label class="block text-xs font-medium text-gray-400 mb-1.5">NIF</label><input id="bank-nif" type="text" disabled placeholder="Preenchido automaticamente" class="bank-input opacity-50"></div><div><label class="block text-xs font-medium text-gray-400 mb-1.5">Palavra-passe</label><input id="bank-pw" type="password" disabled placeholder="Preenchido automaticamente" class="bank-input opacity-50"></div></div></div><div id="bank-success" class="bank-card p-6 sm:p-10 text-center hidden mt-8"><div class="w-14 h-14 mx-auto mb-4 rounded-full bg-green-500/15 flex items-center justify-center"><svg class="w-7 h-7 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg></div><h2 class="text-xl sm:text-2xl font-bold text-green-300 mb-2">Conta Criada com Sucesso</h2><p class="text-gray-400 text-sm mb-1">Verificação concluída via <strong class="text-cyan-400">TrueID</strong>.</p><p class="text-gray-500 text-sm mb-6">Zero-Knowledge Proof — apenas "É Humano: Sim" foi partilhado. Credencial verificada criptograficamente.</p><div class="rounded-xl p-5 mb-5 text-left" style="background:rgba(15,23,42,0.8);border:1px solid rgba(34,197,94,0.15)"><p class="text-xs text-green-300 font-semibold mb-3">Privacy Dashboard</p><table class="w-full text-xs"><thead><tr class="text-gray-500 border-b border-gray-800"><th class="py-2 font-medium">Atributo</th><th class="py-2 text-right font-medium">Valor</th><th class="py-2 text-right font-medium">Partilhado</th></tr></thead><tbody><tr class="border-b border-gray-800"><td class="py-2 text-gray-400">É Humano</td><td class="py-2 text-right text-cyan-400">Sim</td><td class="py-2 text-right text-green-400">Sim</td></tr><tr class="border-b border-gray-800"><td class="py-2 text-gray-400">Nome</td><td id="bank-row-name" class="py-2 text-right text-gray-600">—</td><td class="py-2 text-right text-gray-700">Não</td></tr><tr class="border-b border-gray-800"><td class="py-2 text-gray-400">Email</td><td id="bank-row-email" class="py-2 text-right text-gray-600">—</td><td class="py-2 text-right text-gray-700">Não</td></tr><tr class="border-b border-gray-800"><td class="py-2 text-gray-400">Telefone</td><td id="bank-row-phone" class="py-2 text-right text-gray-600">—</td><td class="py-2 text-right text-gray-700">Não</td></tr><tr class="border-b border-gray-800"><td class="py-2 text-gray-400">NIF</td><td id="bank-row-nif" class="py-2 text-right text-gray-600">—</td><td class="py-2 text-right text-gray-700">Não</td></tr><tr><td class="py-2 text-gray-400">Palavra-passe</td><td id="bank-row-pw" class="py-2 text-right text-gray-600">••••••••</td><td class="py-2 text-right text-gray-700">Não</td></tr></tbody></table></div><p class="text-xs text-gray-500 mb-4">Verificação em <span id="bank-verify-time" class="mono text-green-400">--</span> segundos</p><button id="btn-return-mvp" class="btn-primary px-8 py-3">Voltar à TrueID</button></div></div>
+    <footer class="border-t border-gray-800 py-8 mt-12"><div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center"><p class="text-xs text-gray-600">BancoInvest — Parceiro oficial TrueID</p></div></footer>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// ALL JavaScript — addEventListener style
+// ═══════════════════════════════════════════
+
+var STORAGE_KEY = 'trueid_credentials';
+var step = 1, scanTimer = null, faceTimer = null, mediaStream = null;
+var userData = { name: '', email: '', phone: '', nif: '', pw: '', credentialHash: '', credentialCode: '', startTime: 0, photoDataURL: '' };
+var faceCount = 0, eyeCount = 0, faceStartTime = 0;
+var $ = function(id) { return document.getElementById(id); };
+
+function getCreds() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (e) { return []; }
+}
+function saveCred(c) {
+    var a = getCreds(); a.push(c); localStorage.setItem(STORAGE_KEY, JSON.stringify(a));
+}
+
+function hideAll() {
+    ['landing-section', 'mvp-section', 'bank-site'].forEach(function(id) { $(id).classList.add('hidden'); });
+    $('bank-nav').classList.add('hidden');
+    $('idcard-modal').classList.add('hidden');
+    stopCamera(); stopTimers();
+}
+
+function showLanding(section) {
+    hideAll();
+    $('landing-section').classList.remove('hidden');
+    $('main-nav').classList.remove('hidden');
+    if (section) setTimeout(function() { var el = $(section); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 100);
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showMVP() {
+    hideAll();
+    $('main-nav').classList.remove('hidden');
+    var m = $('mvp-section');
+    m.classList.remove('hidden');
+    m.style.opacity = '0'; m.style.transform = 'translateY(20px)';
+    requestAnimationFrame(function() {
+        m.style.transition = 'opacity 0.4s,transform 0.4s';
+        m.style.opacity = '1'; m.style.transform = 'translateY(0)';
+    });
+    resetMVP();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function hideMVP() {
+    stopCamera(); stopTimers();
+    var m = $('mvp-section');
+    m.style.opacity = '0'; m.style.transform = 'translateY(20px)';
+    setTimeout(function() { m.classList.add('hidden'); showLanding(); }, 400);
+}
+
+function stopTimers() {
+    if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    if (faceTimer) { clearInterval(faceTimer); faceTimer = null; }
+    faceCount = 0; eyeCount = 0; faceStartTime = 0;
+}
+
+function updateDots(a) {
+    for (var i = 1; i <= 5; i++) {
+        var d = $('dot-' + i);
+        d.classList.remove('active', 'done', 'pending');
+        d.classList.add(i < a ? 'done' : i === a ? 'active' : 'pending');
+    }
+    for (var i = 1; i <= 4; i++) {
+        var c = $('conn-' + i); c.classList.remove('done');
+        if (i < a) c.classList.add('done');
+    }
+}
+
+function goToStep(s) {
+    stopTimers(); if (step === 2 && s !== 2) stopCamera();
+    for (var i = 1; i <= 5; i++) $('screen-' + i).classList.add('hidden');
+    var t = $('screen-' + s); t.classList.remove('hidden');
+    step = s; updateDots(s);
+    if (s === 2) startCamera();
+    if (s === 3) genCredential();
+    if (s === 5) popStep5();
+    $('mvp-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function resetMVP() {
+    stopTimers(); stopCamera();
+    userData = { name: '', email: '', phone: '', nif: '', pw: '', credentialHash: '', credentialCode: '', startTime: 0, photoDataURL: '' };
+    step = 1; updateDots(1);
+    for (var i = 1; i <= 5; i++) $('screen-' + i).classList.add('hidden');
+    $('screen-1').classList.remove('hidden');
+    ['user-name', 'user-email', 'user-phone', 'user-nif', 'user-pw', 'user-pw2'].forEach(function(id) { $(id).value = ''; });
+    ['name-error', 'email-error', 'phone-error', 'nif-error', 'pw-error', 'pw2-error', 'duplicate-error'].forEach(function(id) { $(id).classList.add('hidden'); });
+    $('scan-progress').style.width = '0%';
+    var ss = $('scan-status-text'); ss.textContent = 'A verificar...'; ss.classList.add('hidden');
+    $('cam-status').textContent = 'A solicitar acesso à câmara...';
+    var fs = $('face-detect-status'); if (fs) fs.classList.add('hidden');
+}
+
+// Step 1 — Register
+function handleRegister(e) {
+    if (e) e.preventDefault();
+    var n = $('user-name').value.trim();
+    var em = $('user-email').value.trim();
+    var ph = $('user-phone').value.trim().replace(/\s/g, '');
+    var nf = $('user-nif').value.trim().replace(/\s/g, '');
+    var pw = $('user-pw').value, pw2 = $('user-pw2').value;
+    ['name-error', 'email-error', 'phone-error', 'nif-error', 'pw-error', 'pw2-error', 'duplicate-error'].forEach(function(id) { $(id).classList.add('hidden'); });
+    var ok = true;
+    if (n.length < 2) { $('name-error').classList.remove('hidden'); ok = false; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { $('email-error').classList.remove('hidden'); ok = false; }
+    if (!/^\+?\d{9}$/.test(ph)) { $('phone-error').classList.remove('hidden'); ok = false; }
+    if (!/^\d{9}$/.test(nf)) { $('nif-error').classList.remove('hidden'); ok = false; }
+    if (pw.length < 4) { $('pw-error').classList.remove('hidden'); ok = false; }
+    if (pw !== pw2) { $('pw2-error').classList.remove('hidden'); ok = false; }
+    if (!ok) return;
+    if (getCreds().some(function(c) { return c.name.toLowerCase() === n.toLowerCase() && c.email.toLowerCase() === em.toLowerCase(); })) {
+        $('duplicate-error').classList.remove('hidden'); return;
+    }
+    userData.name = n; userData.email = em; userData.phone = ph; userData.nif = nf; userData.pw = pw;
+    userData.startTime = Date.now(); userData.photoDataURL = '';
+    goToStep(2);
+}
+
+// Step 2 — Camera
+async function startCamera() {
+    var v = $('cam-video'), fb = $('cam-fallback'), se = $('cam-status');
+    var ss = $('scan-status-text'), fs = $('face-detect-status'), pg = $('scan-progress');
+    pg.style.width = '0%'; ss.classList.add('hidden'); fs.classList.add('hidden');
+    faceCount = 0; eyeCount = 0;
+    se.textContent = 'A solicitar acesso à câmara...';
+    faceStartTime = Date.now();
+    try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+            audio: false
+        });
+        v.srcObject = mediaStream; v.classList.remove('hidden'); fb.classList.add('hidden');
+        se.textContent = 'Câmara ativada.';
+        ss.classList.remove('hidden'); ss.textContent = 'A detetar rosto...';
+        startFaceDetection();
+    } catch (err) {
+        v.classList.add('hidden'); fb.classList.remove('hidden');
+        ss.classList.add('hidden');
+        se.className = 'text-xs mb-2';
+        var oldR = document.getElementById('btn-retry-cam'); if (oldR) oldR.remove();
+        var oldH1 = document.getElementById('cam-hint1'); if (oldH1) oldH1.remove();
+        var oldH2 = document.getElementById('cam-hint2'); if (oldH2) oldH2.remove();
+        var oldB = document.getElementById('btn-back-cam'); if (oldB) oldB.remove();
+        var oldR2 = document.getElementById('btn-reload-cam'); if (oldR2) oldR2.remove();
+
+        if (err.name === 'NotAllowedError') {
+            se.textContent = '❌ Acesso à câmara negado.';
+            se.className = 'text-xs text-red-400 font-semibold mb-2';
+            var hint1 = document.createElement('p');
+            hint1.id = 'cam-hint1';
+            hint1.innerHTML = 'É necessário <b>permitir</b> o acesso à câmara para usar o Face ID.';
+            hint1.className = 'text-xs text-gray-300 mb-3 leading-relaxed';
+            hint1.style.maxWidth = '340px';
+            hint1.style.margin = '0 auto';
+
+            var hint2 = document.createElement('p');
+            hint2.id = 'cam-hint2';
+            hint2.textContent = 'Clique no botão abaixo para que o browser volte a perguntar.';
+            hint2.className = 'text-xs text-gray-400 mb-2';
+            hint2.style.maxWidth = '340px';
+            hint2.style.margin = '0 auto';
+        } else if (err.name === 'NotFoundError') {
+            se.textContent = '❌ Nenhuma câmara encontrada.';
+            se.className = 'text-xs text-red-400 font-semibold mb-4';
+        } else {
+            se.textContent = '❌ Erro ao aceder à câmara.';
+            se.className = 'text-xs text-red-400 font-semibold mb-4';
+        }
+
+        // Save user data so we don't lose it on reload
+        sessionStorage.setItem('trueid_resume', JSON.stringify({
+            name: userData.name, email: userData.email,
+            phone: userData.phone, nif: userData.nif, pw: userData.pw
+        }));
+
+        // Create and insert all elements after camera-wrap in reverse order
+        // (after() inserts right after the element, so last inserted = first in DOM)
+        var wrap = fb.closest('.camera-wrap');
+
+        var reloadBtn = document.createElement('button');
+        reloadBtn.textContent = '🔄 Recarregar e Permitir Câmara';
+        reloadBtn.className = 'btn-primary text-sm py-3 px-6 mt-3';
+        reloadBtn.style.margin = '0 auto 10px';
+        reloadBtn.style.display = 'block';
+        reloadBtn.id = 'btn-reload-cam';
+        reloadBtn.onclick = function(){ window.location.reload(); };
+
+        var backBtn = document.createElement('button');
+        backBtn.textContent = '← Voltar ao Registo';
+        backBtn.className = 'btn-secondary text-sm py-2 px-6 mt-2';
+        backBtn.style.margin = '0 auto';
+        backBtn.style.display = 'block';
+        backBtn.id = 'btn-back-cam';
+        backBtn.onclick = function(){
+            reloadBtn.remove(); backBtn.remove();
+            var h1 = document.getElementById('cam-hint1'); if (h1) h1.remove();
+            var h2 = document.getElementById('cam-hint2'); if (h2) h2.remove();
+            sessionStorage.removeItem('trueid_resume');
+            goToStep(1);
+        };
+
+        // Insert in reverse: last visual element inserted first
+        wrap.after(backBtn);
+        wrap.after(reloadBtn);
+        if (typeof hint2 !== 'undefined') wrap.after(hint2);
+        if (typeof hint1 !== 'undefined') wrap.after(hint1);
+    }
+}
+
+function stopCamera() {
+    stopTimers();
+    if (mediaStream) { mediaStream.getTracks().forEach(function(t) { t.stop(); }); mediaStream = null; }
+    var v = $('cam-video'); if (v) { v.srcObject = null; v.classList.add('hidden'); }
+    $('cam-fallback').classList.remove('hidden');
+    var s = $('face-detect-status'); if (s) s.classList.add('hidden');
+}
+
+function isSkin(r, g, b) {
+    return r > 95 && g > 40 && b > 20 && Math.max(r, g, b) - Math.min(r, g, b) > 15 && Math.abs(r - g) > 15 && r > g && r > b;
+}
+
+function detectEyes(imgData, w, h) {
+    var d = imgData.data;
+    var ey = Math.floor(h * 0.12), eh = Math.floor(h * 0.35);
+    var lx = Math.floor(w * 0.22), rx = Math.floor(w * 0.52), ew = Math.floor(w * 0.18);
+    var ls = 0, lc = 0, rs = 0, rc = 0;
+    for (var y = ey; y < ey + eh; y++) {
+        for (var x = lx; x < lx + ew; x++) {
+            var i = (y * w + x) * 4;
+            ls += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; lc++;
+        }
+    }
+    for (var y = ey; y < ey + eh; y++) {
+        for (var x = rx; x < rx + ew; x++) {
+            var i = (y * w + x) * 4;
+            rs += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; rc++;
+        }
+    }
+    if (!lc || !rc) return false;
+    var ss = 0, sc = 0;
+    for (var y = ey; y < ey + eh; y++) {
+        for (var x = lx + ew; x < rx; x++) {
+            var i = (y * w + x) * 4;
+            ss += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; sc++;
+        }
+    }
+    var sa = ss / (sc || 1), la = ls / lc, ra = rs / rc;
+    return (sa - Math.min(la, ra)) > 10 && Math.abs(la - ra) < 55;
+}
+
+function startFaceDetection() {
+    var v = $('cam-video'), c = $('cam-canvas'), fs = $('face-detect-status');
+    c.width = 160; c.height = 120; faceCount = 0; eyeCount = 0; faceStartTime = Date.now();
+    fs.classList.remove('hidden');
+    faceTimer = setInterval(function() {
+        if (!mediaStream || v.readyState < 2) return;
+        var elapsed = (Date.now() - faceStartTime) / 1000;
+        if (elapsed > 30 && eyeCount < 5) {
+            clearInterval(faceTimer); faceTimer = null;
+            fs.textContent = '⚠️ Tempo esgotado — rosto/olhos não detetados. Tente novamente.';
+            fs.className = 'text-xs text-red-400 mt-1';
+            stopCamera();
+            setTimeout(function(){ goToStep(1); }, 2500);
+            return;
+        }
+        var ctx = c.getContext('2d'); ctx.drawImage(v, 0, 0, 160, 120);
+        var img = ctx.getImageData(0, 0, 160, 120), d = img.data;
+        var sk = 0, tp = 0;
+        for (var y = 6; y < 114; y += 2) {
+            for (var x = 24; x < 136; x += 2) {
+                var i = (y * 160 + x) * 4;
+                if (isSkin(d[i], d[i + 1], d[i + 2])) sk++; tp++;
+            }
+        }
+        if (!tp) return;
+        var sr = sk / tp, hasEyes = sr > 0.08 && detectEyes(img, 160, 120);
+        if (sr > 0.08 && hasEyes) {
+            faceCount++; eyeCount++;
+            var pct = Math.min(100, Math.round(eyeCount / 5 * 100));
+            fs.textContent = '✓ Rosto e olhos detetados (' + pct + '%)';fs.className = 'text-xs text-green-400 mt-1';
+            if (eyeCount >= 5) {
+                clearInterval(faceTimer); faceTimer = null;
+                fs.textContent = '✓ Verificação biométrica concluída';fs.className = 'text-xs text-green-400 mt-1';
+                var pc = document.createElement('canvas'); pc.width = 320; pc.height = 320;
+                pc.getContext('2d').drawImage(v, 0, 0, 320, 320);
+                userData.photoDataURL = pc.toDataURL('image/jpeg', 0.85);
+                startScanProgress();
+            }
+        } else if (sr > 0.08 && !hasEyes) {
+            eyeCount = Math.max(0, eyeCount - 1); faceCount = Math.max(0, faceCount - 1);
+            fs.textContent = 'ⓘ Rosto visível, olhos não detetados — olhe diretamente para a câmara';fs.className = 'text-xs text-yellow-400 mt-1';
+        } else {
+            faceCount = Math.max(0, faceCount - 1); eyeCount = Math.max(0, eyeCount - 1);
+            fs.textContent = 'ⓘ Rosto não detetado — posicione-se em frente à câmara';fs.className = 'text-xs text-yellow-400 mt-1';
+        }
+    }, 500);
+}
+
+function startScanProgress() {
+    var pg = $('scan-progress'), se = $('scan-status-text');
+    var pct = 0; pg.style.width = '0%'; se.textContent = 'Rosto validado. A gerar credencial...';
+    scanTimer = setInterval(function() {
+        pct += 10;
+        if (pct >= 100) {
+            pct = 100; clearInterval(scanTimer); scanTimer = null;
+            pg.style.width = '100%'; se.textContent = '✓ Verificação concluída';
+            var f = $('face-detect-status'); if (f) f.classList.add('hidden');
+            setTimeout(function() { stopCamera(); goToStep(3); }, 800);
+        } else pg.style.width = pct + '%';
+    }, 100);
+}
+
+// Step 3 — Credential
+function getPageURL() {
+    var h = window.location.href;
+    if (h.startsWith('file://') || h.indexOf('localhost') !== -1 || h.indexOf('127.0.0.1') !== -1) {
+        return 'https://brilliant-salamander-5a5793.netlify.app';
+    }
+    return window.location.origin + window.location.pathname;
+}
+
+async function genCredential() {
+    $('cred-owner').textContent = userData.name || '—';
+    var he = $('cred-hash'), ce = $('cred-code');
+    he.textContent = 'A gerar...'; ce.textContent = 'A gerar...';
+    var seed = userData.name + '|' + userData.email + '|' + userData.phone + '|' + userData.nif + '|' + userData.pw + '|' + Date.now() + '|' + Math.random().toString(36).substring(2, 10);
+    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(seed));
+    var arr = Array.from(new Uint8Array(buf));
+    userData.credentialHash = arr.map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+    userData.credentialCode = 'TC-' + userData.credentialHash.substring(0, 8).toUpperCase() + '-' + userData.credentialHash.substring(8, 16).toUpperCase();
+    he.innerHTML = 'Hash SHA-256: <span class="text-cyan-300">0x' + userData.credentialHash.substring(0, 6) + '...' + userData.credentialHash.substring(userData.credentialHash.length - 14) + '</span>';
+    ce.textContent = userData.credentialCode;
+    saveCred({
+        name: userData.name, email: userData.email, phone: userData.phone, nif: userData.nif, pw: userData.pw,
+        code: userData.credentialCode, hash: userData.credentialHash,
+        photoDataURL: userData.photoDataURL, at: new Date().toISOString()
+    });
+}
+
+function copyCredCode() {
+    var c = $('cred-code').textContent;
+    navigator.clipboard.writeText(c).then(function() {
+        var b = $('btn-copy-code'); b.textContent = 'Copiado!';
+        setTimeout(function() { b.textContent = 'Copiar'; }, 2000);
+    }).catch(function() { prompt('Código:', c); });
+}
+
+function showIDCard(data) {
+    data = data || userData;
+    $('idcard-name').textContent = data.name || '—';
+    $('idcard-email').textContent = data.email || '—';
+    $('idcard-code').textContent = data.code || data.credentialCode || '—';
+    $('idcard-date').textContent = new Date().toLocaleDateString('pt-PT');
+    var p = $('idcard-photo');
+    if (data.photoDataURL) { p.src = data.photoDataURL; p.style.display = ''; p.nextElementSibling.style.display = 'none'; }
+    else { p.style.display = 'none'; p.nextElementSibling.style.display = 'flex'; }
+    $('idcard-modal').classList.remove('hidden');
+}
+
+// Bank
+function openBankSite() {
+    ['bank-name', 'bank-email', 'bank-phone', 'bank-nif', 'bank-pw'].forEach(function(id) { $(id).value = ''; $(id).disabled = true; });
+    $('bank-cred-code').value = ''; $('bank-verify-error').classList.add('hidden');
+    $('bank-cred-code').disabled = false; $('bank-success').classList.add('hidden');
+    $('bank-form-fields').style.display = ''; $('bank-form-title').textContent = 'Criar Conta no BancoInvest';
+    $('mvp-section').classList.add('hidden'); $('landing-section').classList.add('hidden');
+    $('main-nav').classList.add('hidden'); $('bank-nav').classList.remove('hidden');
+    $('bank-site').classList.remove('hidden'); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function exitBank() {
+    $('bank-site').classList.add('hidden'); $('bank-nav').classList.add('hidden');
+    $('main-nav').classList.remove('hidden'); $('mvp-section').classList.remove('hidden');
+    goToStep(4); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function typeField(id, text, delay, cb) {
+    var inp = $(id); if (!inp) { if (cb) cb(); return; }
+    inp.disabled = false; inp.classList.remove('opacity-50'); inp.value = ''; inp.focus();
+    var i = 0;
+    var t = setInterval(function() {
+        if (i < text.length) { inp.value += text[i]; i++; }
+        else { clearInterval(t); inp.blur(); if (cb) setTimeout(cb, 150); }
+    }, delay);
+}
+
+function verifyBankCode() {
+    var inp = $('bank-cred-code').value.trim(), err = $('bank-verify-error');
+    err.classList.add('hidden');
+    err.classList.add('text-red-400'); err.classList.remove('text-green-400');
+    if (!inp) { err.textContent = 'Insira o código da sua credencial TrueID.'; err.classList.remove('hidden'); return; }
+    var m = getCreds().find(function(c) { return c.code === inp; });
+    if (!m) { err.textContent = 'Código inválido. Nenhuma credencial encontrada.'; err.classList.remove('hidden'); return; }
+    $('bank-cred-code').disabled = true;
+    $('bank-form-title').textContent = 'Código Válido — A preencher dados...';
+    err.classList.remove('text-red-400'); err.classList.add('text-green-400');
+    err.textContent = '✓ Código válido! A preencher automaticamente...'; err.classList.remove('hidden');
+    setTimeout(function() {
+        typeField('bank-name', m.name, 35, function() {
+            typeField('bank-email', m.email, 28, function() {
+                typeField('bank-phone', m.phone, 22, function() {
+                    typeField('bank-nif', m.nif, 22, function() {
+                        typeField('bank-pw', '••••••••', 18, function() {
+                        err.classList.add('hidden'); $('bank-form-fields').style.display = 'none';
+                        $('bank-form-title').textContent = 'Conta Criada com Sucesso';
+                        var sc = $('bank-success'); sc.classList.remove('hidden');
+                        $('bank-row-name').textContent = m.name || '—';
+                        $('bank-row-email').textContent = m.email || '—';
+                        $('bank-row-phone').textContent = m.phone || '—';
+                        $('bank-row-nif').textContent = m.nif || '—';
+                        $('bank-row-pw').textContent = '••••••••';
+                        $('bank-verify-time').textContent = userData.startTime ? ((Date.now() - userData.startTime) / 1000).toFixed(1) : '--';
+                        window.scrollTo({ top: sc.offsetTop - 100, behavior: 'smooth' });
+                    });
+                });
+            });
+            });
+        });
+    }, 600);
+}
+
+function returnToMVP() {
+    $('bank-site').classList.add('hidden'); $('bank-nav').classList.add('hidden');
+    $('main-nav').classList.remove('hidden'); $('mvp-section').classList.remove('hidden');
+    goToStep(5); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function popStep5() {
+    // Force loading state visible before anything else
+    $('verify-done-line').classList.add('hidden');
+    $('verify-loading').classList.remove('hidden');
+    $('row-name').textContent = 'A verificar...';
+    $('row-email').textContent = 'A verificar...';
+    $('row-phone').textContent = 'A verificar...';
+    $('row-nif').textContent = 'A verificar...';
+    $('row-pw').textContent = '••••••••';
+    // Force browser reflow so user sees loading state
+    $('verify-loading').offsetHeight;
+    setTimeout(function(){
+        $('verify-loading').classList.add('hidden');
+        $('verify-done-line').classList.remove('hidden');
+        $('verify-time').textContent = userData.startTime ? ((Date.now() - userData.startTime) / 1000).toFixed(1) : '--';
+        $('row-name').textContent = userData.name || '—';
+        $('row-email').textContent = userData.email || '—';
+        $('row-phone').textContent = userData.phone || '—';
+        $('row-nif').textContent = userData.nif || '—';
+        $('row-pw').textContent = '••••••••';
+    }, 1800);
+}
+
+// ═══════════════════════════════════════════
+// EVENT LISTENERS — all click handlers
+// ═══════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', function() {
+
+    // Landing buttons
+    $('btn-hero-demo').addEventListener('click', function() { showMVP(); });
+    $('btn-bottom-demo').addEventListener('click', function() { showMVP(); });
+    $('btn-how-works').addEventListener('click', function(e) { e.preventDefault(); showLanding('how-it-works'); });
+
+    // Nav
+    $('nav-problem').addEventListener('click', function(e) { e.preventDefault(); showLanding('problem'); });
+    $('nav-solution').addEventListener('click', function(e) { e.preventDefault(); showLanding('solution'); });
+    $('nav-mvp').addEventListener('click', function(e) { e.preventDefault(); showMVP(); });
+    $('mobile-menu-btn').addEventListener('click', function() { $('mmenu').classList.toggle('hidden'); });
+    $('mnav-problem').addEventListener('click', function(e) { e.preventDefault(); showLanding('problem'); $('mmenu').classList.add('hidden'); });
+    $('mnav-solution').addEventListener('click', function(e) { e.preventDefault(); showLanding('solution'); $('mmenu').classList.add('hidden'); });
+    $('mnav-mvp').addEventListener('click', function(e) { e.preventDefault(); showMVP(); $('mmenu').classList.add('hidden'); });
+
+    // MVP
+    $('btn-mvp-back').addEventListener('click', function() { hideMVP(); });
+    $('register-form').addEventListener('submit', function(e) { handleRegister(e); });
+    $('btn-show-idcard').addEventListener('click', function() { showIDCard(); });
+    $('btn-copy-code').addEventListener('click', function() { copyCredCode(); });
+    $('btn-test-partner').addEventListener('click', function() { goToStep(4); });
+    $('btn-back-cred').addEventListener('click', function() { goToStep(3); });
+    $('btn-open-bank').addEventListener('click', function() { openBankSite(); });
+    $('btn-redo').addEventListener('click', function() { resetMVP(); });
+    $('btn-home').addEventListener('click', function() { showLanding(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+    // Bank
+    $('btn-bank-scroll').addEventListener('click', function() { $('bank-form-section').scrollIntoView({ behavior: 'smooth' }); });
+    $('btn-exit-bank').addEventListener('click', function() { exitBank(); });
+    $('btn-verify-bank').addEventListener('click', function() { verifyBankCode(); });
+    $('btn-return-mvp').addEventListener('click', function() { returnToMVP(); });
+
+    // ID card
+    $('btn-close-idcard').addEventListener('click', function() { $('idcard-modal').classList.add('hidden'); });
+    $('eye-pw').addEventListener('click', function(){ var i=$('user-pw'); i.type=i.type==='password'?'text':'password'; });
+    $('eye-pw2').addEventListener('click', function(){ var i=$('user-pw2'); i.type=i.type==='password'?'text':'password'; });
+
+    // QR code → show ID card only
+    var params = new URLSearchParams(window.location.search), code = params.get('idcard');
+    if (code) {
+        $('landing-section').classList.add('hidden');
+        $('main-nav').classList.add('hidden');
+        var n = params.get('n') || '', e = params.get('e') || '';
+        var m = getCreds().find(function(c) { return c.code === code; });
+        if (m) showIDCard(m);
+        else if (n) showIDCard({ name: decodeURIComponent(n), email: decodeURIComponent(e), code: code, photoDataURL: '' });
+        if (window.history.replaceState) window.history.replaceState({}, document.title, window.location.pathname);
+    }
+
+    // ═══════════════════════════════════════════
+    // RESUME AFTER CAMERA RELOAD
+    // ═══════════════════════════════════════════
+    var resume = sessionStorage.getItem('trueid_resume');
+    if (resume) {
+        sessionStorage.removeItem('trueid_resume');
+        try {
+            var d = JSON.parse(resume);
+            userData.name = d.name || '';
+            userData.email = d.email || '';
+            userData.phone = d.phone || '';
+            userData.nif = d.nif || '';
+            userData.pw = d.pw || '';
+            userData.startTime = Date.now();
+            userData.photoDataURL = '';
+            $('landing-section').classList.add('hidden');
+            $('main-nav').classList.remove('hidden');
+            var m = $('mvp-section');
+            m.classList.remove('hidden');
+            m.style.opacity = '1'; m.style.transform = 'translateY(0)';
+            for (var i = 1; i <= 5; i++) $('screen-' + i).classList.add('hidden');
+            $('screen-2').classList.remove('hidden');
+            step = 2; updateDots(2);
+            startCamera();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch(e) {}
+    }
+
+    // ═══════════════════════════════════════════
+    // ANIMATED TECH BACKGROUND (canvas)
+    // ═══════════════════════════════════════════
+    (function(){
+        var cv = $('tech-bg'); if(!cv) return;
+        var c = cv.getContext('2d');
+        function rs(){ cv.width=window.innerWidth; cv.height=window.innerHeight; }
+        window.addEventListener('resize',rs); rs();
+        var L=[],N=[],P=[];
+        for(var i=0;i<14;i++) L.push({x1:-100,y1:Math.random()*cv.height,x2:cv.width+100,y2:Math.random()*cv.height*0.7,op:0.03+Math.random()*0.07,w:0.5+Math.random()*1.5});
+        for(var i=0;i<5;i++) L.push({x1:Math.random()*cv.width,y1:-50,x2:Math.random()*cv.width,y2:cv.height+50,op:0.02+Math.random()*0.04,w:0.3+Math.random()*0.7});
+        for(var i=0;i<30;i++) N.push({x:Math.random()*cv.width,y:Math.random()*cv.height,r:0.8+Math.random()*2.5,bo:0.15+Math.random()*0.5,ph:Math.random()*Math.PI*2,sp:0.008+Math.random()*0.025});
+        for(var i=0;i<8;i++) P.push({li:Math.floor(Math.random()*14),t:Math.random(),sp:0.001+Math.random()*0.003,d:Math.random()>0.5?1:-1,s:2+Math.random()*3});
+        function anim(){
+            c.clearRect(0,0,cv.width,cv.height);
+            for(var i=0;i<L.length;i++){var l=L[i];c.beginPath();c.moveTo(l.x1,l.y1);c.lineTo(l.x2,l.y2);c.strokeStyle='rgba(6,182,212,'+l.op+')';c.lineWidth=l.w;c.stroke();}
+            for(var i=0;i<N.length;i++){var n=N[i];n.ph+=n.sp;var g=n.bo*(0.6+0.4*Math.sin(n.ph));var gr=c.createRadialGradient(n.x,n.y,0,n.x,n.y,n.r*4);gr.addColorStop(0,'rgba(34,211,238,'+g+')');gr.addColorStop(0.5,'rgba(6,182,212,'+(g*0.3)+')');gr.addColorStop(1,'rgba(6,182,212,0)');c.beginPath();c.arc(n.x,n.y,n.r*4,0,Math.PI*2);c.fillStyle=gr;c.fill();c.beginPath();c.arc(n.x,n.y,n.r,0,Math.PI*2);c.fillStyle='rgba(103,232,249,'+g+')';c.fill();}
+            for(var i=0;i<P.length;i++){var p=P[i];p.t+=p.sp*p.d;if(p.t>1){p.t=1;p.d=-1;}if(p.t<0){p.t=0;p.d=1;}var l=L[p.li];var px=l.x1+(l.x2-l.x1)*p.t;var py=l.y1+(l.y2-l.y1)*p.t;var gr=c.createRadialGradient(px,py,0,px,py,p.s*3);gr.addColorStop(0,'rgba(6,182,212,0.8)');gr.addColorStop(0.5,'rgba(34,211,238,0.25)');gr.addColorStop(1,'rgba(6,182,212,0)');c.beginPath();c.arc(px,py,p.s*3,0,Math.PI*2);c.fillStyle=gr;c.fill();}
+            requestAnimationFrame(anim);
+        }
+        anim();
+    })();
+});
+</script>
+
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v833ccba57c9e4d2798f2e76cebdd09a11778172276447" integrity="sha512-57MDmcccJXYtNnH+ZiBwzC4jb2rvgVCEokYN+L/nLlmO8rfYT/gIpW2A569iJ/3b+0UEasghjuZH/ma3wIs/EQ==" data-cf-beacon='{"version":"2024.11.0","token":"3279d41ec7804124a29acc6e692f9a2b","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v833ccba57c9e4d2798f2e76cebdd09a11778172276447" integrity="sha512-57MDmcccJXYtNnH+ZiBwzC4jb2rvgVCEokYN+L/nLlmO8rfYT/gIpW2A569iJ/3b+0UEasghjuZH/ma3wIs/EQ==" data-cf-beacon='{"version":"2024.11.0","token":"3279d41ec7804124a29acc6e692f9a2b","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
